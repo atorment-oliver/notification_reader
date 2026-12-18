@@ -22,6 +22,7 @@ public class MainActivity extends Activity {
     @Override public void onCreate(Bundle state) {
         super.onCreate(state); store = new ConfigStore(this);
         buildUi(); load();
+        bank.setOnItemSelectedListener(new SimpleSelection(() -> saveBankSelection()));
         mode.setOnItemSelectedListener(new SimpleSelection(() -> updateModeFields()));
         hubAuth.setOnItemSelectedListener(new SimpleSelection(() -> updateAuthFields()));
         updateModeFields(); updateAuthFields(); refreshStatus();
@@ -36,6 +37,7 @@ public class MainActivity extends Activity {
 
         label(root, "Aplicación bancaria");
         bank = spinner(new String[]{"Yape", "BCP Bolivia", "Al Toke (altoke)"}); root.addView(bank);
+        TextView bankNote = new TextView(this); bankNote.setText("La banca seleccionada se guarda automáticamente."); bankNote.setTextSize(12); root.addView(bankNote);
         label(root, "Método de envío");
         mode = spinner(new String[]{"API local o HTTPS (POST)", "SignalR"}); root.addView(mode);
 
@@ -94,7 +96,20 @@ public class MainActivity extends Activity {
         if (hubUserRow != null) hubUserRow.setVisibility(auth == 0 ? View.VISIBLE : View.GONE);
         if (hubSecretRow != null) hubSecretRow.setVisibility(auth == 2 ? View.GONE : View.VISIBLE);
     }
-    private String bankValue() { int selected = bank.getSelectedItemPosition(); return selected == 1 ? "BCP" : selected == 2 ? "ALTOKE" : "YAPE"; }
+    private String bankValue() {
+        String selected = bank == null || bank.getSelectedItem() == null ? "" : bank.getSelectedItem().toString();
+        if ("BCP Bolivia".equals(selected)) return "BCP";
+        if ("Al Toke (altoke)".equals(selected)) return "ALTOKE";
+        return "YAPE";
+    }
+    private void saveBankSelection() {
+        if (bank == null || bank.getSelectedItem() == null) return;
+        String selectedBank = bankValue();
+        if (!selectedBank.equals(store.bank())) {
+            store.saveBankSelection(selectedBank);
+            store.debugLog("Banca seleccionada y guardada: " + selectedBank + ".");
+        }
+    }
     private boolean httpsUrl(String value) {
         try { URI u = URI.create(value); return "https".equalsIgnoreCase(u.getScheme()) && u.getHost() != null; }
         catch (Exception e) { return false; }

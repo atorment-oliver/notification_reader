@@ -52,6 +52,9 @@ final class ConfigStore {
     String hubUser() { return prefs.getString(HUB_USER, ""); }
     String hubSecret() { return decrypt(HUB_SECRET); }
 
+    void saveBankSelection(String bank) {
+        prefs.edit().putString(BANK, bank).apply();
+    }
     void saveApi(String bank, String url, String user, String password) throws Exception {
         prefs.edit().putString(BANK, bank).putString(MODE, "API").putString(API_URL, url).putString(API_USER, user).putString(API_PASSWORD, encrypt(password)).apply();
     }
