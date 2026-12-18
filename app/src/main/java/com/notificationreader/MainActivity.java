@@ -117,9 +117,27 @@ public class MainActivity extends Activity {
     private boolean apiUrlAllowed(String value) {
         try {
             URI u = URI.create(value);
-            if ("https".equalsIgnoreCase(u.getScheme())) return u.getHost() != null;
-            return "http".equalsIgnoreCase(u.getScheme()) && "10.0.2.2".equals(u.getHost()) && u.getPort() == 5098;
+            if (u.getHost() == null || u.getUserInfo() != null) return false;
+            if ("https".equalsIgnoreCase(u.getScheme())) return true;
+            return "http".equalsIgnoreCase(u.getScheme())
+                    && u.getPort() == 5098
+                    && isPrivateIpv4(u.getHost());
         } catch (Exception e) { return false; }
+    }
+    private boolean isPrivateIpv4(String host) {
+        String[] parts = host.split("\\.", -1);
+        if (parts.length != 4) return false;
+        int[] octets = new int[4];
+        try {
+            for (int i = 0; i < 4; i++) {
+                if (parts[i].isEmpty() || !parts[i].matches("[0-9]{1,3}")) return false;
+                octets[i] = Integer.parseInt(parts[i]);
+                if (octets[i] > 255) return false;
+            }
+        } catch (NumberFormatException e) { return false; }
+        return octets[0] == 10
+                || (octets[0] == 192 && octets[1] == 168)
+                || (octets[0] == 172 && octets[1] >= 16 && octets[1] <= 31);
     }
     private void save() {
         try {
@@ -127,7 +145,7 @@ public class MainActivity extends Activity {
                 String endpoint = apiUrl.getText().toString().trim();
                 String username = apiUser.getText().toString().trim();
                 String password = apiPassword.getText().toString(); if (password.isEmpty()) password = store.apiPassword();
-                if (!apiUrlAllowed(endpoint) || username.isEmpty() || password.isEmpty()) throw new IllegalArgumentException("Usa una URL HTTPS o http://10.0.2.2:5098/api/credits; completa usuario y contraseña.");
+                if (!apiUrlAllowed(endpoint) || username.isEmpty() || password.isEmpty()) throw new IllegalArgumentException("Usa HTTPS o una IP privada http://...:5098 y completa usuario y contraseña.");
                 store.saveApi(bankValue(), endpoint, username, password);
                 apiPassword.setText(""); apiPassword.setHint("Guardada; escribe solo para cambiarla");
             } else {
