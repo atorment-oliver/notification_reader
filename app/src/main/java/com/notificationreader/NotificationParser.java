@@ -16,7 +16,7 @@ public final class NotificationParser {
         String notificationTitle = title == null ? "" : title.trim();
         String notificationBody = body == null ? "" : body.trim();
         String source = notificationBody.isEmpty() ? notificationTitle : notificationBody;
-        String[] lines = source.split("\\\\R");
+        String[] lines = source.split("\\R");
 
         // Android may expose several grouped notification lines together. Parse
         // from newest to oldest so an old payment cannot mask the latest one.
@@ -40,7 +40,7 @@ public final class NotificationParser {
             }
 
             BigDecimal amount = parseAmount(rawAmount);
-            name = name.trim().replaceAll("\\\\s+", " ");
+            name = name.trim().replaceAll("\\s+", " ");
             if (!name.isEmpty() && amount != null && amount.signum() > 0)
                 return new Payment(name, amount);
         }
