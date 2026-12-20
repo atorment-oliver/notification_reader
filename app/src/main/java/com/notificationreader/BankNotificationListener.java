@@ -34,9 +34,26 @@ public class BankNotificationListener extends NotificationListenerService {
         Notification n = sbn.getNotification();
         Bundle extras = n == null ? null : n.extras;
         if (extras == null) { store.debugLog("Coincide con la banca, pero no contiene texto legible."); return; }
+        if ((n.flags & Notification.FLAG_GROUP_SUMMARY) != 0) {
+            store.debugLog("Resumen agrupado de Android ignorado; se procesan las notificaciones individuales.");
+            return;
+        }
         String title = text(extras.getCharSequence(Notification.EXTRA_TITLE));
-        String body = text(extras.getCharSequence(Notification.EXTRA_BIG_TEXT));
-        if (body.isEmpty()) body = text(extras.getCharSequence(Notification.EXTRA_TEXT));
+        String body = text(extras.getCharSequence(Notification.EXTRA_TEXT));
+        if (body.isEmpty()) body = text(extras.getCharSequence(Notification.EXTRA_BIG_TEXT));
+        if (body.isEmpty()) {
+            CharSequence[] textLines = extras.getCharSequenceArray(Notification.EXTRA_TEXT_LINES);
+            if (textLines != null) {
+                StringBuilder lines = new StringBuilder();
+                for (CharSequence line : textLines) {
+                    if (line != null && line.length() > 0) {
+                        if (lines.length() > 0) lines.append('\\n');
+                        lines.append(line);
+                    }
+                }
+                body = lines.toString();
+            }
+        }
         NotificationParser.Payment payment = NotificationParser.parse(bank, title, body);
         if (payment == null) { store.debugLog("Notificación de la banca recibida, pero el formato no coincide con un pago reconocido."); return; }
         store.debugLog("Pago reconocido; usuario y monto extraídos (valores omitidos del registro por privacidad).");
