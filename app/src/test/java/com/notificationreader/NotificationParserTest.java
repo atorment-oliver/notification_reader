@@ -16,6 +16,13 @@ public class NotificationParserTest {
         NotificationParser.Payment p = NotificationParser.parse("ALTOKE", "Recibiste un pago", "JOHN O te abonó Bs. 1.00");
         assertNotNull(p); assertEquals("JOHN O", p.user); assertEquals("1", p.amount.toPlainString());
     }
+    @Test public void parsesLatestAltokePaymentFromGroupedLines() {
+        NotificationParser.Payment p = NotificationParser.parse("ALTOKE", "Recibiste un pago",
+                "JOHN O te abonó Bs. 1.00\\nMARIA P te abonó Bs. 2.50");
+        assertNotNull(p);
+        assertEquals("MARIA P", p.user);
+        assertEquals("2.5", p.amount.toPlainString());
+    }
     @Test public void ignoresAltokeTitleWithoutPaymentBody() {
         assertNull(NotificationParser.parse("ALTOKE", "Recibiste un pago", ""));
     }
