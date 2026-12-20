@@ -47,7 +47,7 @@ public class BankNotificationListener extends NotificationListenerService {
                 StringBuilder lines = new StringBuilder();
                 for (CharSequence line : textLines) {
                     if (line != null && line.length() > 0) {
-                        if (lines.length() > 0) lines.append('\\n');
+                        if (lines.length() > 0) lines.append('\n');
                         lines.append(line);
                     }
                 }
