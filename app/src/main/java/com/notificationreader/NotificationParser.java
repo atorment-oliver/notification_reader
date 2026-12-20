@@ -15,27 +15,36 @@ public final class NotificationParser {
     public static Payment parse(String bank, String title, String body) {
         String notificationTitle = title == null ? "" : title.trim();
         String notificationBody = body == null ? "" : body.trim();
-        Matcher m;
-        String name;
-        String rawAmount;
-        if ("ALTOKE".equals(bank)) {
-            // altoke uses "Recibiste un pago" as title; payer and amount are in the body.
-            String candidate = notificationBody.isEmpty() ? notificationTitle : notificationBody;
-            m = ALTOKE.matcher(candidate);
-            if (!m.find()) return null;
-            name = m.group(1);
-            rawAmount = m.group(2);
-        } else {
-            String text = (notificationTitle + " " + notificationBody).trim();
-            m = "BCP".equals(bank) ? BCP.matcher(text) : YAPE.matcher(text);
-            if (!m.find()) return null;
-            name = "BCP".equals(bank) ? m.group(2) : m.group(1);
-            rawAmount = "BCP".equals(bank) ? m.group(1) : m.group(2);
+        String source = notificationBody.isEmpty() ? notificationTitle : notificationBody;
+        String[] lines = source.split("\\\\R");
+
+        // Android may expose several grouped notification lines together. Parse
+        // from newest to oldest so an old payment cannot mask the latest one.
+        for (int i = lines.length - 1; i >= 0; i--) {
+            String line = lines[i].trim();
+            if (line.isEmpty()) continue;
+            Matcher matcher;
+            String name;
+            String rawAmount;
+            if ("ALTOKE".equals(bank)) {
+                matcher = ALTOKE.matcher(line);
+                if (!matcher.matches()) continue;
+                name = matcher.group(1);
+                rawAmount = matcher.group(2);
+            } else {
+                String candidate = (notificationTitle + " " + line).trim();
+                matcher = "BCP".equals(bank) ? BCP.matcher(candidate) : YAPE.matcher(candidate);
+                if (!matcher.find()) continue;
+                name = "BCP".equals(bank) ? matcher.group(2) : matcher.group(1);
+                rawAmount = "BCP".equals(bank) ? matcher.group(1) : matcher.group(2);
+            }
+
+            BigDecimal amount = parseAmount(rawAmount);
+            name = name.trim().replaceAll("\\\\s+", " ");
+            if (!name.isEmpty() && amount != null && amount.signum() > 0)
+                return new Payment(name, amount);
         }
-        BigDecimal amount = parseAmount(rawAmount);
-        name = name.trim().replaceAll("\\s+", " ");
-        if (name.isEmpty() || amount == null || amount.signum() <= 0) return null;
-        return new Payment(name, amount);
+        return null;
     }
 
     static BigDecimal parseAmount(String raw) {
